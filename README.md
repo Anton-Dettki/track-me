@@ -16,6 +16,8 @@ Then open http://localhost:3210. It needs Node 20.12 or newer and has no depende
 | `FLIGHT_API_KEY` | AeroDataBox key from RapidAPI. Without it, only trains work. |
 | `FLIGHT_LOOKUPS_PER_MONTH` | Most flight lookups in any 31 days, 180 by default |
 | `FLIGHT_USAGE_FILE` | Where the lookup count is saved, `.flight-usage.json` by default |
+| `MAX_TRAFFIC_GB` | Traffic per calendar month after which the app pauses, 50 by default |
+| `TRAFFIC_FILE` | Where the traffic count is saved, `.traffic.json` by default |
 | `CONTACT_URL` | Web address or email sent to Transitous with each request. Set it before going public. |
 
 Set them in the environment or in a `.env` file, which git ignores.
@@ -60,6 +62,11 @@ fly deploy --remote-only --ha=false
 App names are unique across Fly.io. If this one is taken, choose another and change it in `fly.toml` too.
 `--ha=false` matters: a second machine would keep its own lookup count and could go over the free flight plan.
 Later updates only need the last command.
+
+Fly.io has no spending cap: its spend alert only sends an email, and going over the free $5 bills the whole month.
+The machine and storage have a fixed price, so the app limits the rest itself. At `MAX_TRAFFIC_GB` it answers every
+request with a short "paused" message until next month. Each visitor gets 120 requests a minute and 15 flight lookups a
+day; visitor addresses are only kept in memory. To switch everything off, run `fly scale count 0`.
 
 Each copy of the app counts its own lookups. `fly.toml` allows 150 online, so if you also run the app at home with the
 same key, set `FLIGHT_LOOKUPS_PER_MONTH=40` in your `.env`.

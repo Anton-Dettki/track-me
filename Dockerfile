@@ -1,6 +1,6 @@
 FROM node:24-slim
 WORKDIR /app
-ENV NODE_ENV=production PORT=8080 FLIGHT_USAGE_FILE=/data/flight-usage.json
+ENV NODE_ENV=production PORT=8080 FLIGHT_USAGE_FILE=/data/flight-usage.json TRAFFIC_FILE=/data/traffic.json
 # Stay well inside a 256 MB machine.
 ENV NODE_OPTIONS=--max-old-space-size=160
 COPY package.json *.js ./

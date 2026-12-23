@@ -3,6 +3,8 @@ app = "when-are-you-here"
 primary_region = "fra"
 
 [env]
+  # Hard stop: 50 GB costs about $1, which keeps the whole app well inside Fly.io's free $5.
+  MAX_TRAFFIC_GB = "50"
   # Leaves some of the free plan's 200 lookups for running the app at home with the same key.
   FLIGHT_LOOKUPS_PER_MONTH = "150"
 
@@ -25,7 +27,7 @@ primary_region = "fra"
     interval = "30s"
     method = "GET"
     timeout = "5s"
-    path = "/"
+    path = "/health"
 
 [[vm]]
   size = "shared-cpu-1x"

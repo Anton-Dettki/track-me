@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createTraffic, createVisitorLimit, visitorKey } from './limits.js';
 import { createUsage } from './usage.js';
 import { createTransitous, UpstreamError } from './transitous.js';
 import {
@@ -29,7 +30,13 @@ function validZone(tz) {
   try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; }
 }
 
-export function createApp({ transitous, flights = createFlights(), now = Date.now }) {
+export function createApp({
+  transitous, flights = createFlights(), now = Date.now, traffic = createTraffic({ now }),
+  behindFly = false, requestsPerMinute = 120, flightLookupsPerDay = 15,
+}) {
+  const allowRequest = createVisitorLimit({ max: requestsPerMinute, period: 60_000, now });
+  const allowLookup = createVisitorLimit({ max: flightLookupsPerDay, period: 86_400_000, now });
+
   function checkDate(date, days) {
     const day = Date.parse(`${date}T00:00:00Z`);
     if (!/^\d{4}-\d\d-\d\d$/.test(date) || Number.isNaN(day)) throw new HttpError(400, 'Pick a valid date.');
@@ -82,12 +89,12 @@ export function createApp({ transitous, flights = createFlights(), now = Date.no
       };
     },
 
-    async '/api/flights'(q) {
+    async '/api/flights'(q, visitor) {
       const number = flightNumber(q.get('number'));
       const date = q.get('date') ?? '';
       if (!number) throw new HttpError(400, 'Enter a flight number such as LH 2034.');
       checkDate(date, 300);
-      const found = await flights.find(number, date);
+      const found = await flights.find(number, date, () => allowLookup(visitor));
       return {
         flights: found.flights.map((f) => {
           const s = flightStatus(f, now());
@@ -106,9 +113,9 @@ export function createApp({ transitous, flights = createFlights(), now = Date.no
       };
     },
 
-    async '/api/track'(q) {
+    async '/api/track'(q, visitor) {
       const flight = decodeFlightToken(q.get('t'));
-      if (flight) return trackFlight(flight);
+      if (flight) return trackFlight(flight, visitor);
       const shared = decodeToken(q.get('t'));
       if (!shared) throw new HttpError(400, 'This link is incomplete. Ask for it again.');
       const { trip, boarding } = await locate(shared);
@@ -122,8 +129,8 @@ export function createApp({ transitous, flights = createFlights(), now = Date.no
     },
   };
 
-  async function trackFlight(shared) {
-    const found = await flights.find(shared.number, shared.date);
+  async function trackFlight(shared, visitor) {
+    const found = await flights.find(shared.number, shared.date, () => allowLookup(visitor));
     const flight = pickFlight(found.flights, shared);
     if (!flight) throw new HttpError(404, `${shared.number} to ${shared.toName} is no longer in the flight data.`);
     return { ...flightStatus(flight, now()), now: new Date(now()).toISOString(), fetchedAt: found.fetchedAt };
@@ -173,14 +180,22 @@ export function createApp({ transitous, flights = createFlights(), now = Date.no
       'Referrer-Policy': 'no-referrer',
     });
     res.end(body);
+    traffic.add(Buffer.byteLength(body));
   }
 
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
+      // Lets the host see that the app runs, even while it is paused.
+      if (url.pathname === '/health') return send(res, 200, 'text/plain', 'ok');
+      if (traffic.exceeded()) return send(res, 503, 'text/plain', 'Track me is paused until next month.');
+      // Only Fly.io's proxy can be trusted to name the visitor.
+      const address = (behindFly && req.headers['fly-client-ip']) || req.socket.remoteAddress;
+      const visitor = visitorKey(address);
+      if (!allowRequest(visitor)) throw new HttpError(429, 'Too many requests. Wait a minute and try again.');
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
       if (Object.hasOwn(api, url.pathname)) {
-        return send(res, 200, 'application/json', JSON.stringify(await api[url.pathname](url.searchParams)));
+        return send(res, 200, 'application/json', JSON.stringify(await api[url.pathname](url.searchParams, visitor)));
       }
       const file = /^\/t\/[\w-]+$/.test(url.pathname) ? ['track.html', 'text/html']
         : Object.hasOwn(FILES, url.pathname) ? FILES[url.pathname] : null;
@@ -205,7 +220,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     file: process.env.FLIGHT_USAGE_FILE || fileURLToPath(new URL('.flight-usage.json', import.meta.url)),
     maxPerMonth,
   });
+  const maxGB = Number(process.env.MAX_TRAFFIC_GB || 50);
+  if (!(maxGB >= 0)) throw new Error('MAX_TRAFFIC_GB must be a number.');
+  const traffic = createTraffic({
+    file: process.env.TRAFFIC_FILE || fileURLToPath(new URL('.traffic.json', import.meta.url)), maxGB,
+  });
+  setInterval(() => traffic.save(), 60_000).unref();
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { traffic.save(); process.exit(0); });
   const port = Number(process.env.PORT ?? 3210);
-  createApp({ transitous: createTransitous({ contact }), flights: createFlights({ key, usage }) })
+  createApp({ transitous: createTransitous({ contact }), flights: createFlights({ key, usage }), traffic, behindFly: Boolean(process.env.FLY_APP_NAME) })
     .listen(port, () => console.log(`Track me is running at http://localhost:${port}`));
 }

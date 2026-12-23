@@ -171,14 +171,21 @@ export function createFlights({ key = '', fetch = globalThis.fetch, now = Date.n
     return (await res.json()).map(toFlight).filter((f) => f.from.scheduled && f.to.scheduled);
   }
 
-  /** Every flight with this number leaving on this local date, with the time it was fetched. */
-  function find(number, date) {
+  /**
+   * Every flight with this number leaving on this local date, with the time it was fetched.
+   * `allow` is asked before a new lookup, so a visitor over their limit only gets known data.
+   */
+  function find(number, date, allow = () => true) {
     if (!key) throw new FlightError('no API key', 503);
     const id = `${number}|${date}`;
     const entry = cache.get(id) ?? { flights: null, fetchedAt: null, expires: 0, loading: null };
     if (entry.loading) return entry.loading;
     if (now() < entry.expires) {
       return entry.flights ? Promise.resolve(entry) : Promise.reject(entry.error);
+    }
+    if (!allow()) {
+      if (entry.flights) return Promise.resolve(entry);
+      throw new FlightError('visitor limit reached', 429);
     }
     cache.delete(id);
     cache.set(id, entry);
