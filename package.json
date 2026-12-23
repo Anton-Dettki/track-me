@@ -1,0 +1,13 @@
+{
+  "name": "track-me",
+  "version": "0.1.0",
+  "description": "Share a link that shows when your train or flight really arrives.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  }
+}

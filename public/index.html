@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track me</title>
+  <meta name="description" content="Share a link that shows when your train or flight really arrives.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/search.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Track me</h1>
+      <p class="lead">Pick your train or flight and send friends a link that shows when you really arrive.</p>
+    </header>
+
+    <fieldset class="modes">
+      <legend>How are you travelling?</legend>
+      <label><input type="radio" name="mode" value="search" checked> Train</label>
+      <label><input type="radio" name="mode" value="flight-search"> Flight</label>
+    </fieldset>
+
+    <form id="search" autocomplete="off">
+      <div class="field station">
+        <label for="station">Where do you get on?</label>
+        <input id="station" type="text" role="combobox" aria-expanded="false" aria-controls="stations"
+          aria-autocomplete="list" placeholder="München Hbf" required>
+        <ul id="stations" role="listbox" aria-label="Stations" hidden></ul>
+      </div>
+      <div class="field">
+        <label for="train">Train number <span class="hint">optional</span></label>
+        <input id="train" type="text" placeholder="ICE 1060" maxlength="20">
+      </div>
+      <div class="field">
+        <label for="date">Date</label>
+        <input id="date" type="date" required>
+      </div>
+      <button type="submit">Find train</button>
+    </form>
+
+    <form id="flight-search" autocomplete="off" hidden>
+      <div class="field">
+        <label for="flight">Flight number</label>
+        <input id="flight" type="text" placeholder="LH 2034" maxlength="10" autocapitalize="characters" required>
+      </div>
+      <div class="field">
+        <label for="flight-date">Departure date</label>
+        <input id="flight-date" type="date" required>
+      </div>
+      <button type="submit">Find flight</button>
+    </form>
+
+    <p id="message" role="status" aria-live="polite"></p>
+    <section id="results" hidden></section>
+  </main>
+  <footer>
+    Train data from <a href="https://transitous.org/sources/">Transitous and its sources</a>,
+    including © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+    Flight data from <a href="https://aerodatabox.com">AeroDataBox</a>.
+  </footer>
+</body>
+</html>

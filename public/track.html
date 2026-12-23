@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track me</title>
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="See when I arrive">
+  <meta property="og:description" content="My live arrival time.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/track.js"></script>
+</head>
+<body>
+  <main>
+    <p id="message" role="status" aria-live="polite">Looking up the journey…</p>
+    <article id="journey" hidden>
+      <section class="sign" id="sign">
+        <p class="sign-train" id="train"></p>
+        <h1 id="headline"></h1>
+        <p class="sign-time"><time id="time"></time><s id="planned"></s></p>
+        <p class="sign-status" id="status"></p>
+      </section>
+      <p id="detail"></p>
+      <ol class="stops" id="stops"></ol>
+      <p class="updated" id="updated"></p>
+    </article>
+  </main>
+  <footer>
+    <a href="/">Share your own journey</a><br>
+    Train data from <a href="https://transitous.org/sources/">Transitous and its sources</a>,
+    including © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+    Flight data from <a href="https://aerodatabox.com">AeroDataBox</a>.
+  </footer>
+</body>
+</html>
