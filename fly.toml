@@ -1,0 +1,32 @@
+# The name becomes the address: https://when-are-you-here.fly.dev
+app = "when-are-you-here"
+primary_region = "fra"
+
+[env]
+  # Leaves some of the free plan's 200 lookups for running the app at home with the same key.
+  FLIGHT_LOOKUPS_PER_MONTH = "150"
+
+# Keeps the flight lookup count across restarts and deploys.
+[mounts]
+  source = "data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Always on: a sleeping app forgets recent flight results and would look them up again.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

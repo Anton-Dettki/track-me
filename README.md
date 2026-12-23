@@ -46,6 +46,24 @@ The app makes at most 180 lookups in any 31 days and 40 a day. At a limit, open 
 times with their age. The count is saved in `.flight-usage.json`. When hosting, keep that file on storage that
 survives restarts and deploys, and run only one copy of the app. Lookups made elsewhere with the same key are not counted.
 
+## Put it online with Fly.io
+
+Needs a [Fly.io](https://fly.io) account and its command line tool (`brew install flyctl`). Run these in this folder:
+
+```bash
+fly auth login
+fly apps create when-are-you-here
+grep -E '^(FLIGHT_API_KEY|CONTACT_URL)=' .env | fly secrets import --stage --app when-are-you-here
+fly deploy --remote-only --ha=false
+```
+
+App names are unique across Fly.io. If this one is taken, choose another and change it in `fly.toml` too.
+`--ha=false` matters: a second machine would keep its own lookup count and could go over the free flight plan.
+Later updates only need the last command.
+
+Each copy of the app counts its own lookups. `fly.toml` allows 150 online, so if you also run the app at home with the
+same key, set `FLIGHT_LOOKUPS_PER_MONTH=40` in your `.env`.
+
 ## Before going public
 
 Transitous is run by volunteers. Its [usage policy](https://transitous.org/api/) requires apps to be open source

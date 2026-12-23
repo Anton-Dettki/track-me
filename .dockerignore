@@ -1,0 +1,5 @@
+# Only what the app needs; keys and counts can never end up in the image.
+*
+!package.json
+!*.js
+!public
